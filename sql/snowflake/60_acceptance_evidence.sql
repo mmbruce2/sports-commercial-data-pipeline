@@ -1,0 +1,82 @@
+-- Compact, non-secret readback for the retained cloud verification record.
+
+USE ROLE SYSADMIN;
+USE WAREHOUSE SPORTS_PIPELINE_WH;
+USE DATABASE SPORTS_COMMERCIAL_PORTFOLIO;
+
+SELECT
+    CURRENT_REGION() AS REGION,
+    (
+        SELECT STATUS
+        FROM AUDIT.ETL_BATCH
+        WHERE BATCH_ID = 'batch_snowflake_smoke_003'
+    ) AS BATCH_STATUS,
+    (
+        SELECT INPUT_ROWS
+        FROM AUDIT.ETL_BATCH
+        WHERE BATCH_ID = 'batch_snowflake_smoke_003'
+    ) AS INPUT_ROWS,
+    (
+        SELECT ACCEPTED_ROWS
+        FROM AUDIT.ETL_BATCH
+        WHERE BATCH_ID = 'batch_snowflake_smoke_003'
+    ) AS ACCEPTED_ROWS,
+    (
+        SELECT REJECTED_ROWS
+        FROM AUDIT.ETL_BATCH
+        WHERE BATCH_ID = 'batch_snowflake_smoke_003'
+    ) AS REJECTED_ROWS,
+    (SELECT COUNT(*) FROM ANALYTICS.QUALITY_RESULTS) AS QUALITY_CHECKS,
+    (
+        SELECT COUNT_IF(PASSED)
+        FROM ANALYTICS.QUALITY_RESULTS
+    ) AS PASSED_CHECKS,
+    (
+        SELECT COUNT_IF(NOT PASSED)
+        FROM ANALYTICS.QUALITY_RESULTS
+    ) AS FAILED_CHECKS,
+    (
+        SELECT COUNT(*)
+        FROM TABLE(
+            SPORTS_COMMERCIAL_PORTFOLIO.INFORMATION_SCHEMA.POLICY_REFERENCES(
+                POLICY_NAME
+                => 'SPORTS_COMMERCIAL_PORTFOLIO.SECURE.EMAIL_HASH_MASK'
+            )
+        )
+    ) AS MASKING_POLICY_REFERENCES,
+    (
+        SELECT COUNT(*)
+        FROM TABLE(
+            SPORTS_COMMERCIAL_PORTFOLIO.INFORMATION_SCHEMA.TAG_REFERENCES(
+                'SPORTS_COMMERCIAL_PORTFOLIO.SECURE.DIM_FAN.FAN_ID',
+                'COLUMN'
+            )
+        )
+    )
+    + (
+        SELECT COUNT(*)
+        FROM TABLE(
+            SPORTS_COMMERCIAL_PORTFOLIO.INFORMATION_SCHEMA.TAG_REFERENCES(
+                'SPORTS_COMMERCIAL_PORTFOLIO.SECURE.DIM_FAN.EMAIL_HASH',
+                'COLUMN'
+            )
+        )
+    )
+    + (
+        SELECT COUNT(*)
+        FROM TABLE(
+            SPORTS_COMMERCIAL_PORTFOLIO.INFORMATION_SCHEMA.TAG_REFERENCES(
+                'SPORTS_COMMERCIAL_PORTFOLIO.SECURE.FACT_CONSENT_EVENT.CONSENT_STATUS',
+                'COLUMN'
+            )
+        )
+    )
+    + (
+        SELECT COUNT(*)
+        FROM TABLE(
+            SPORTS_COMMERCIAL_PORTFOLIO.INFORMATION_SCHEMA.TAG_REFERENCES(
+                'SPORTS_COMMERCIAL_PORTFOLIO.SECURE.FACT_TICKET_ORDER.UNIT_PRICE_CENTS',
+                'COLUMN'
+            )
+        )
+    ) AS TAG_REFERENCES;
